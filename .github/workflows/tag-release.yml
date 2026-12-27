@@ -2,7 +2,7 @@ name: Tag Release
 
 # Bump "version" in package.json through a PR. Once it lands on main, this
 # pushes the v<version> tag, which starts the Release workflow. The tag is
-# pushed with GHA_PAT because tags pushed with GITHUB_TOKEN don't trigger
+# pushed with the willow-gha app because tags pushed with GITHUB_TOKEN don't trigger
 # other workflows.
 
 on:
@@ -10,9 +10,10 @@ on:
     branches: [main]
     paths:
       - package.json
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tag:
@@ -20,10 +21,16 @@ jobs:
     timeout-minutes: 5
 
     steps:
+      - id: app
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.WILLOW_GHA_ID }}
+          private-key: ${{ secrets.WILLOW_GHA_PRIVATE_KEY }}
+
       - uses: actions/checkout@v6
         with:
           fetch-depth: 2
-          token: ${{ secrets.GHA_PAT }}
+          token: ${{ steps.app.outputs.token }}
 
       - name: Check if version changed
         id: version
